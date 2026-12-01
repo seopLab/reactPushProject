@@ -28,7 +28,16 @@ class AiConfig {
 
 				@Override
 				public String analyze(byte[] pdf, String sourcePdfUrl) {
-					throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "AI 분석 키(GEMINI_API_KEY)가 설정되지 않았습니다.");
+					throw noKey();
+				}
+
+				@Override
+				public String analyzeText(String noticeText, String sourceUrl) {
+					throw noKey();
+				}
+
+				private BusinessException noKey() {
+					return new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "AI 분석 키(GEMINI_API_KEY)가 설정되지 않았습니다.");
 				}
 			};
 		}

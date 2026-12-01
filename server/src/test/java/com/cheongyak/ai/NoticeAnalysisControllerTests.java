@@ -109,6 +109,23 @@ class NoticeAnalysisControllerTests {
 	}
 
 	@Test
+	void hwpAttachmentIsSentToAiAsExtractedText() throws Exception {
+		// 공고에 PDF 대신 HWP 만 있는 경우: 글자를 뽑아 텍스트로 분석한다
+		when(pdfFetcher.fetch(PDF_URL)).thenReturn(AttachmentTextTests.hwp("테스트 공고 당첨자 발표 2026-12-03"));
+		when(client.analyzeText(any(), any())).thenReturn("{\"notice\":{\"name\":\"HWP 공고\"}}");
+
+		mockMvc.perform(post("/api/ai/notices/{id}/analysis", noticeId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("DONE"))
+				.andExpect(jsonPath("$.result.notice.name").value("HWP 공고"));
+
+		org.mockito.ArgumentCaptor<String> text = org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(client).analyzeText(text.capture(), any());
+		assertThat(text.getValue()).contains("당첨자 발표 2026-12-03");
+		verify(client, times(0)).analyze(any(), any());
+	}
+
+	@Test
 	void missingApiKeyGivesClearError() {
 		NoticeAnalysisClient noKey = AiConfig.create("", "m");
 		assertThatThrownBy(() -> noKey.analyze(new byte[0], null))

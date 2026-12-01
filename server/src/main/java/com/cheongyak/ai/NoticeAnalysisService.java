@@ -42,8 +42,12 @@ public class NoticeAnalysisService {
 		NoticeAnalysis row = existing.orElseGet(() -> new NoticeAnalysis(noticeId));
 
 		try {
-			byte[] pdf = pdfFetcher.fetch(pdfUrl);
-			row.markDone(client.model(), client.analyze(pdf, pdfUrl));
+			byte[] file = pdfFetcher.fetch(pdfUrl);
+			// PDF 는 파일째, HWP·HWPX 는 글자만 뽑아서 보낸다 (WBS 5.23)
+			String result = AttachmentText.isPdf(file)
+					? client.analyze(file, pdfUrl)
+					: client.analyzeText(AttachmentText.toText(file), pdfUrl);
+			row.markDone(client.model(), result);
 		} catch (BusinessException e) {
 			throw e;   // 키 없음 등: 기록을 남기지 않고 그대로 알린다
 		} catch (InterruptedException e) {

@@ -32,7 +32,16 @@ public final class NoticeAnalyzerCli {
 
 		System.out.println("Gemini(" + model + ") 분석 중...");
 		long t = System.currentTimeMillis();
-		String result = new NoticeAnalyzer(apiKey, model).analyze(pdf, remote ? source : null);
+		NoticeAnalyzer analyzer = new NoticeAnalyzer(apiKey, model);
+		String origin = remote ? source : null;
+		String result;
+		if (AttachmentText.isPdf(pdf)) {
+			result = analyzer.analyze(pdf, origin);
+		} else {
+			String text = AttachmentText.toText(pdf);   // HWP·HWPX
+			System.out.printf("HWP 본문 %,d자 추출%n", text.length());
+			result = analyzer.analyzeText(text, origin);
+		}
 		Files.createDirectories(out.toAbsolutePath().getParent());
 		Files.writeString(out, result, StandardCharsets.UTF_8);
 		System.out.println(result);

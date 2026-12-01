@@ -5,12 +5,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 import org.springframework.stereotype.Component;
 
-// 공고문 PDF 를 주소에서 내려받는다 (PDF 가 아니면 실패)
+// 공고문 파일(PDF, 없으면 HWP·HWPX)을 주소에서 내려받는다. 이름은 PDF 가 먼저라 그대로 둔다
 @Component
 public class PdfFetcher {
 
@@ -29,8 +28,9 @@ public class PdfFetcher {
 			throw new IOException("PDF 다운로드 실패 " + res.statusCode());
 		}
 		byte[] body = res.body();
-		if (body.length < 5 || !new String(body, 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF")) {
-			throw new IOException("PDF 파일이 아닙니다.");
+		// PDF·HWP·HWPX 만 받는다. 로그인 안내 같은 HTML 이 오면 여기서 실패시킨다
+		if (!AttachmentText.isPdf(body) && !AttachmentText.isHwp(body) && !AttachmentText.isHwpx(body)) {
+			throw new IOException("공고문 파일(PDF·HWP·HWPX)이 아닙니다.");
 		}
 		return body;
 	}

@@ -40,11 +40,21 @@ public class NoticeAnalyzer implements NoticeAnalysisClient {
 	/** 공고문 PDF 를 분석해 결과 JSON(문자열)을 돌려준다. meta 는 이쪽에서 채운다 */
 	@Override
 	public String analyze(byte[] pdf, String sourcePdfUrl) throws IOException, InterruptedException {
+		return call(requestBody(pdf), sourcePdfUrl);
+	}
+
+	/** HWP·HWPX 에서 뽑은 공고문 본문 텍스트를 분석한다 (쪽 번호를 알 수 없어 evidence.page 는 null) */
+	@Override
+	public String analyzeText(String noticeText, String sourceUrl) throws IOException, InterruptedException {
+		return call(textRequestBody(noticeText), sourceUrl);
+	}
+
+	private String call(String requestBody, String sourcePdfUrl) throws IOException, InterruptedException {
 		HttpRequest req = HttpRequest.newBuilder(URI.create(ENDPOINT.formatted(model)))
 				.timeout(Duration.ofMinutes(3))
 				.header("Content-Type", "application/json")
 				.header("x-goog-api-key", apiKey)
-				.POST(HttpRequest.BodyPublishers.ofString(requestBody(pdf)))
+				.POST(HttpRequest.BodyPublishers.ofString(requestBody))
 				.build();
 		HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
 		if (res.statusCode() != 200) {
@@ -76,6 +86,18 @@ public class NoticeAnalyzer implements NoticeAnalysisClient {
 		ObjectNode file = parts.addObject().putObject("inline_data");
 		file.put("mime_type", "application/pdf");
 		file.put("data", Base64.getEncoder().encodeToString(pdf));
+		parts.addObject().put("text", NoticeAnalysisPrompt.TEXT);
+		ObjectNode config = body.putObject("generationConfig");
+		config.put("responseMimeType", "application/json");
+		config.put("temperature", 0);
+		return json.writeValueAsString(body);
+	}
+
+	private String textRequestBody(String noticeText) {
+		ObjectNode body = json.createObjectNode();
+		ArrayNode parts = body.putArray("contents").addObject().putArray("parts");
+		parts.addObject().put("text", "아래는 입주자모집공고문 본문 텍스트다. 원본이 HWP 라 쪽 번호가 없으므로 evidence.page 는 null 로 둔다.\n\n"
+				+ noticeText);
 		parts.addObject().put("text", NoticeAnalysisPrompt.TEXT);
 		ObjectNode config = body.putObject("generationConfig");
 		config.put("responseMimeType", "application/json");

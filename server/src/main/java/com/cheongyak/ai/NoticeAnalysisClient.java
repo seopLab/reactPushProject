@@ -9,4 +9,7 @@ public interface NoticeAnalysisClient {
 
 	String analyze(byte[] pdf, String sourcePdfUrl) throws IOException, InterruptedException;
 
+	// PDF 가 아닌 첨부(HWP·HWPX)는 본문 텍스트를 뽑아서 넘긴다 (WBS 5.23)
+	String analyzeText(String noticeText, String sourceUrl) throws IOException, InterruptedException;
+
 }
